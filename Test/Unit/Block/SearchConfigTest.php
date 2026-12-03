@@ -102,6 +102,11 @@ class SearchConfigTest extends TestCase
         $this->assertSame(1, $config['storeId']);
         $this->assertSame('https://typesense.example.com', $config['typesenseHost']);
         $this->assertNotSame(self::PARENT_KEY, $config['typesenseKey']);
+        $this->assertSame('en-US', $config['locale']);
+        $this->assertSame('https://example.com/catalogsearch/result', $config['srpUrl']);
+        $this->assertSame('https://example.com/catalogsearch/result', $config['footerLinkUrl']);
+        $this->assertSame([], $config['suggestedTerms']);
+        $this->assertSame('', $config['telemetryEndpoint']);
 
         // Decode the generated scoped key and verify it contains guest rules and 7-day TTL
         $decoded = $this->keyGenerator->decodeScopedKey($config['typesenseKey']);

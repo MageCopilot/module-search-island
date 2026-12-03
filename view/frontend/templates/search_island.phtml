@@ -3,6 +3,7 @@
  * MageCopilot Search Island Template
  *
  * @var \MageCopilot\SearchIsland\Block\SearchConfig $block
+ * @var \Magento\Framework\Escaper $escaper
  */
 if (!$block->isEnabled()) {
     return;
@@ -21,8 +22,8 @@ $configJson = $block->getFrontendConfigJson();
 $cssUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::css/magecopilot-search.css');
 $jsUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::js/magecopilot-search.iife.js');
 ?>
-<!-- Scoped Styles (Zero bleed into Hyvä Tailwind or Luma LESS) -->
+<!-- Scoped Styles (Compatible with Hyvä Tailwind v3/v4 and Luma LESS) -->
 <link rel="stylesheet" href="<?= $escaper->escapeUrl($cssUrl) ?>" />
 
-<!-- Standalone Micro-Island Bundle (~8KB Gzipped, Deferred execution) -->
+<!-- Standalone Micro-Island Bundle (Deferred execution) -->
 <script defer src="<?= $escaper->escapeUrl($jsUrl) ?>"></script>

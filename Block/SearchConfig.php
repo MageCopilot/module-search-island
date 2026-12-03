@@ -6,6 +6,7 @@ namespace MageCopilot\SearchIsland\Block;
 use MageCopilot\SearchIsland\Service\TypesenseScopedKeyGenerator;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Store\Model\ScopeInterface;
@@ -46,12 +47,18 @@ class SearchConfig extends Template
     private EncryptorInterface $encryptor;
 
     /**
+     * @var ModuleManager|null
+     */
+    private ?ModuleManager $moduleManager;
+
+    /**
      * @param Context $context
      * @param ScopeConfigInterface $scopeConfig
      * @param StoreManagerInterface $storeManager
      * @param TypesenseScopedKeyGenerator $keyGenerator
      * @param EncryptorInterface $encryptor
      * @param array $data
+     * @param ModuleManager|null $moduleManager
      * @phpstan-param array<string, mixed> $data
      */
     public function __construct(
@@ -60,13 +67,15 @@ class SearchConfig extends Template
         StoreManagerInterface $storeManager,
         TypesenseScopedKeyGenerator $keyGenerator,
         EncryptorInterface $encryptor,
-        array $data = []
+        array $data = [],
+        ?ModuleManager $moduleManager = null
     ) {
         parent::__construct($context, $data);
         $this->scopeConfig = $scopeConfig;
         $this->storeManager = $storeManager;
         $this->keyGenerator = $keyGenerator;
         $this->encryptor = $encryptor;
+        $this->moduleManager = $moduleManager;
     }
 
     /**
@@ -112,6 +121,12 @@ class SearchConfig extends Template
         // Resolve search key: Prefer cryptographic scoped key with 7-day TTL
         $searchKey = $this->resolveFrontendSearchKey($storeId);
 
+        $rawLocale = (string) ($this->scopeConfig->getValue(
+            'general/locale/code',
+            ScopeInterface::SCOPE_STORE
+        ) ?: 'en_US');
+        $locale = str_replace('_', '-', $rawLocale);
+
         return [
             'enabled' => $this->isEnabled(),
             'storeId' => $storeId,
@@ -133,13 +148,29 @@ class SearchConfig extends Template
                 ScopeInterface::SCOPE_STORE
             ) ?: '.html'),
             'baseUrl' => $baseUrl,
-            'telemetryEndpoint' => $baseUrl . '/magecopilot/search/telemetry',
+            'srpUrl' => $baseUrl . '/catalogsearch/result',
+            'footerLinkUrl' => $baseUrl . '/catalogsearch/result',
+            'suggestedTerms' => [],
+            'telemetryEndpoint' => ($this->moduleManager && $this->moduleManager->isEnabled('MageCopilot_Core'))
+                ? $baseUrl . '/magecopilot/search/telemetry'
+                : '',
             'currency' => (string) $store->getCurrentCurrencyCode(),
-            'locale' => (string) ($this->scopeConfig->getValue(
-                'general/locale/code',
-                ScopeInterface::SCOPE_STORE
-            ) ?: 'en_US'),
+            'locale' => $locale,
         ];
+    }
+
+    /**
+     * Check whether the global Search Island block is present in the layout
+     * so SRP template avoids duplicating config JSON, CSS, and JS tags.
+     */
+    public function hasGlobalAssetsBlock(): bool
+    {
+        try {
+            $layout = $this->getLayout();
+            return (bool) $layout->getBlock('magecopilot.search.island');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

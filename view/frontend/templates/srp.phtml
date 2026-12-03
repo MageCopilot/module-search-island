@@ -3,36 +3,24 @@
  * MageCopilot Search Island - Full Search Results Page (SRP) Template
  *
  * @var \MageCopilot\SearchIsland\Block\SearchConfig $block
+ * @var \Magento\Framework\Escaper $escaper
  */
 if (!$block->isEnabled()) {
     return;
 }
-$configJson = $block->getFrontendConfigJson();
 ?>
-<!-- Hide native search blocks while Search Island is online (removed on Circuit Breaker fallback) -->
-<style id="mc-srp-hide-native">
-    .column.main > .search.results,
-    .columns .sidebar-main .block.filter,
-    .columns .sidebar .block.filter,
-    #layered-filter-block {
-        display: none !important;
-    }
-</style>
-
-<!-- MageCopilot Search Island SRP Mount Target -->
+<!-- MageCopilot Search Island SRP Mount Target (CSP-safe: native fallback managed via CSS :has() + .mc-srp-offline) -->
 <div id="magecopilot-srp-root"></div>
 
-<!-- Safe Read-Only Configuration Payload -->
-<script id="magecopilot-search-config" type="application/json">
-    <?= /* @noEscape */ $configJson ?>
-</script>
-
-<?php
-$cssUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::css/magecopilot-search.css');
-$jsUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::js/magecopilot-search.iife.js');
-?>
-<!-- Scoped Styles (Zero bleed into Hyvä Tailwind or Luma LESS) -->
-<link rel="stylesheet" href="<?= $escaper->escapeUrl($cssUrl) ?>" />
-
-<!-- Standalone Micro-Island Bundle (Deferred execution) -->
-<script defer src="<?= $escaper->escapeUrl($jsUrl) ?>"></script>
+<?php if (!$block->hasGlobalAssetsBlock()): ?>
+    <?php
+    $configJson = $block->getFrontendConfigJson();
+    $cssUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::css/magecopilot-search.css');
+    $jsUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::js/magecopilot-search.iife.js');
+    ?>
+    <script id="magecopilot-search-config" type="application/json">
+        <?= /* @noEscape */ $configJson ?>
+    </script>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($cssUrl) ?>" />
+    <script defer src="<?= $escaper->escapeUrl($jsUrl) ?>"></script>
+<?php endif; ?>

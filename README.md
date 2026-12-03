@@ -9,7 +9,7 @@ Fast, lightweight search island for Magento 2, Adobe Commerce, and Mage-OS store
 
 MageCopilot_SearchIsland replaces the default store search input with an instant modal dialog (Command Palette / Spotlight style triggered via `Cmd+K` or search input click). Queries are resolved directly against an in-memory Typesense cluster in milliseconds.
 
-The frontend bundle is compiled as a self-contained Preact IIFE (~12 KB gzipped) with scoped styles, preventing CSS or JavaScript conflicts with Hyvä Tailwind, Luma LESS, or Alpine.js.
+The frontend bundle is compiled as a self-contained Preact IIFE (~14 KB gzipped) with scoped styles (`:where()` zero-specificity reset and CSS custom properties), preventing CSS or JavaScript conflicts with Hyvä Tailwind v3/v4, Luma LESS, or Alpine.js.
 
 ## Key Features
 
@@ -23,8 +23,17 @@ The frontend bundle is compiled as a self-contained Preact IIFE (~12 KB gzipped)
 
 - Magento Open Source / Adobe Commerce 2.4.4+
 - Mage-OS 1.0+
-- Hyvä Themes (1.2+, 1.3+), Luma, Blank, or custom themes
+- Hyvä Themes (1.2+, 1.3+, 1.4+, 1.5+ with Tailwind CSS v3 & v4), Luma, Blank, or custom themes
 - Typesense 27.0+ or 30.2+
+
+## Hyvä & Tailwind CSS v4 Compatibility
+
+Search Island ships as a standalone Preact IIFE bundle with its own encapsulated CSS (`magecopilot-search.css`), so it does not require `tailwind.config.js` merging, `@source` directives, or `npx hyva-sources` rebuilds when upgrading to Hyvä 1.4+ / Tailwind CSS v4.
+
+- **Automatic `@theme` Token Inheritance**: In Hyvä 1.4+ / 1.5+ Tailwind v4 themes, `.mc-search-island` automatically inherits `--color-primary`, `--color-on-primary`, `--color-surface`, `--color-bg`, `--color-fg`, `--color-fg-secondary`, `--font-sans`, and `--radius-lg` with clean fallback defaults for Hyvä v3 and Luma.
+- **Easy CSS Custom Property Overrides**: Override `--mc-accent`, `--mc-bg`, `--mc-surface`, `--mc-text`, `--mc-border`, `--mc-font`, or `--mc-radius` under `.mc-search-island` to customize styling without fighting CSS specificity.
+- **Native Hyvä Header & Private Content Support**: Capture-phase event delegation intercepts `#menu-search-icon` and `Cmd+K` / `Ctrl+K` cleanly without opening Hyvä's native search drawer underneath, and listens to `private-content-loaded` (and `Alpine.store('privateContent')`) for instant B2B scoped key hydration.
+- **CSP-Safe SRP & Fallback**: Search Results Page hiding and Hyvä multi-column grid collapse are driven by CSS `:has(#magecopilot-srp-root)` and `.mc-srp-offline` without inline `<style>` tags.
 
 ## Installation
 

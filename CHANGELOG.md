@@ -5,6 +5,21 @@ All notable changes to `magecopilot/module-search-island` will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- **Hyvä 1.4+ / 1.5+ & Tailwind CSS v4 Support**: Added automatic inheritance of Hyvä `@theme` CSS variables (`--color-primary`, `--color-surface`, `--color-bg`, `--color-fg`, `--font-sans`, `--radius-lg`) mapped to `--mc-*` custom properties, plus `:where()` zero-specificity reset and defensive form element styles against `@tailwindcss/forms`.
+- **Native Hyvä Header & Private Content Hydration**: Added capture-phase event delegation for `#menu-search-icon`, `button[aria-controls="search-content"]`, and `Cmd+K` / `Ctrl+K` (preventing double drawer open with Alpine.js), along with real-time `private-content-loaded` and `Alpine.store('privateContent')` B2B key hydration.
+- **CSP-Safe Hyvä SRP Multi-Column Handling**: Replaced inline `<style>` in `srp.phtml` with `:has(#magecopilot-srp-root)` and `.mc-srp-offline` rules to collapse Hyvä 2-column/3-column layouts cleanly and restore native Hyvä results on circuit breaker trip.
+- **Automatic Dynamic CSP `connect-src` Whitelisting**: Added `Model\Csp\TypesenseHostCollector` implementing `Magento\Csp\Api\PolicyCollectorInterface` to automatically authorize the configured `typesense_host` origin in `connect-src` for strict production CSP stores.
+
+### Fixed
+- Synced modal mouse hover (`onMouseEnter`) with keyboard `selectedIndex` so hover and arrow-key navigation never highlight two items simultaneously.
+- Eliminated duplicate `#magecopilot-search-config`, CSS, and JS tags on `/catalogsearch/result` when `default.xml` global assets block is already present.
+- Normalized Magento underscore locales (e.g. `de_DE`, `en_US`) to BCP-47 (`de-DE`, `en-US`) for `Intl.NumberFormat` currency formatting.
+- Removed headless-storefront-only fallback requests (`/api/search/key`, `/images/placeholder-product.svg`, `/catalog`) and guarded telemetry beacon emission to active `MageCopilot_Core` installations.
+- Standardized Search Island CSS sizing to `px` so modal and SRP proportions match identically on Luma (`62.5%` root font-size) and Hyvä (`100%` root font-size).
+
 ## [1.0.2] - 2026-11-17
 
 ### Added
