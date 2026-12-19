@@ -10,6 +10,9 @@
                 <placeholder>Search by product name, SKU, or category (e.g. valve, shoes)...</placeholder>
                 <url_suffix>.html</url_suffix>
                 <debounce_ms>100</debounce_ms>
+                <enable_category_plp>0</enable_category_plp>
+                <category_plp_page_size>24</category_plp_page_size>
+                <category_plp_facets>brand,color,size,price,is_in_stock</category_plp_facets>
             </general>
         </magecopilot_search_island>
     </default>

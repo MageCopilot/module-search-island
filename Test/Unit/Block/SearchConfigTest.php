@@ -5,31 +5,26 @@ namespace MageCopilot\SearchIsland\Test\Unit\Block;
 
 use MageCopilot\SearchIsland\Block\SearchConfig;
 use MageCopilot\SearchIsland\Service\TypesenseScopedKeyGenerator;
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Layer;
+use Magento\Catalog\Model\Layer\Resolver as LayerResolver;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class SearchConfigTest extends TestCase
 {
-    /** @var Context&MockObject */
-    private MockObject $contextMock;
-
-    /** @var ScopeConfigInterface&MockObject */
-    private MockObject $scopeConfigMock;
-
-    /** @var StoreManagerInterface&MockObject */
-    private MockObject $storeManagerMock;
-
-    /** @var StoreInterface&MockObject */
-    private MockObject $storeMock;
-
-    /** @var EncryptorInterface&MockObject */
-    private MockObject $encryptorMock;
+    private Context&Stub $contextMock;
+    private ScopeConfigInterface&Stub $scopeConfigMock;
+    private StoreManagerInterface&Stub $storeManagerMock;
+    private Store&Stub $storeMock;
+    private EncryptorInterface&Stub $encryptorMock;
 
     /**
      * @var TypesenseScopedKeyGenerator
@@ -46,11 +41,11 @@ class SearchConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->contextMock = $this->createMock(Context::class);
-        $this->scopeConfigMock = $this->createMock(ScopeConfigInterface::class);
-        $this->storeManagerMock = $this->createMock(StoreManagerInterface::class);
-        $this->storeMock = $this->createMock(Store::class);
-        $this->encryptorMock = $this->createMock(EncryptorInterface::class);
+        $this->contextMock = $this->createStub(Context::class);
+        $this->scopeConfigMock = $this->createStub(ScopeConfigInterface::class);
+        $this->storeManagerMock = $this->createStub(StoreManagerInterface::class);
+        $this->storeMock = $this->createStub(Store::class);
+        $this->encryptorMock = $this->createStub(EncryptorInterface::class);
         $this->keyGenerator = new TypesenseScopedKeyGenerator();
 
         $this->storeManagerMock->method('getStore')->willReturn($this->storeMock);
@@ -77,7 +72,9 @@ class SearchConfigTest extends TestCase
                 default => null
             };
         });
-        $this->encryptorMock->method('decrypt')->with('encrypted_token_123')->willReturn(self::PARENT_KEY);
+        $this->encryptorMock->method('decrypt')->willReturnMap([
+            ['encrypted_token_123', self::PARENT_KEY],
+        ]);
 
         $this->assertTrue($this->block->isEnabled());
     }
@@ -94,7 +91,9 @@ class SearchConfigTest extends TestCase
                 default => null
             };
         });
-        $this->encryptorMock->method('decrypt')->with('encrypted_token_123')->willReturn(self::PARENT_KEY);
+        $this->encryptorMock->method('decrypt')->willReturnMap([
+            ['encrypted_token_123', self::PARENT_KEY],
+        ]);
 
         $config = $this->block->getFrontendConfig();
 
@@ -133,5 +132,164 @@ class SearchConfigTest extends TestCase
 
         $config = $this->block->getFrontendConfig();
         $this->assertSame(self::PUBLIC_KEY, $config['typesenseKey']);
+        $this->assertArrayNotHasKey('categoryPlp', $config);
+    }
+
+    public function testIsCategoryPlpEnabledDefaultsToFalseAndRequiresMainEnableFlag(): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('isSetFlag')->willReturnCallback(static function (string $path): bool {
+            return match ($path) {
+                'magecopilot_search_island/general/enabled' => true,
+                'magecopilot_search_island/general/enable_category_plp' => false,
+                default => false,
+            };
+        });
+        $scopeConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                default => null,
+            };
+        });
+
+        $block = new SearchConfig(
+            $this->contextMock,
+            $scopeConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock
+        );
+
+        $this->assertFalse($block->isCategoryPlpEnabled());
+    }
+
+    public function testGetCurrentCategoryContextReturnsNullOutsideCategoryViewWithoutTouchingLayer(): void
+    {
+        $requestStub = $this->createStub(HttpRequest::class);
+        $requestStub->method('getFullActionName')->willReturn('cms_index_index');
+
+        $contextStub = $this->createStub(Context::class);
+        $contextStub->method('getRequest')->willReturn($requestStub);
+
+        $layerResolverMock = $this->createMock(LayerResolver::class);
+        $layerResolverMock->expects($this->never())->method('get');
+
+        $block = new SearchConfig(
+            $contextStub,
+            $this->scopeConfigMock,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            null,
+            $layerResolverMock
+        );
+
+        $this->assertNull($block->getCurrentCategoryContext());
+    }
+
+    public function testGetFrontendConfigIncludesBoundedCategoryPlpContextWhenEnabledOnCategoryPage(): void
+    {
+        $requestStub = $this->createStub(HttpRequest::class);
+        $requestStub->method('getFullActionName')->willReturn('catalog_category_view');
+
+        $contextStub = $this->createStub(Context::class);
+        $contextStub->method('getRequest')->willReturn($requestStub);
+
+        $categoryStub = $this->createStub(Category::class);
+        $categoryStub->method('getId')->willReturn(42);
+        $categoryStub->method('getName')->willReturn('Industrial Valves');
+        $categoryStub->method('getUrlKey')->willReturn('industrial-valves');
+        $categoryStub->method('getData')->willReturnCallback(
+            static fn(string $key = ''): mixed => $key === 'url_path' ? 'gear/industrial-valves' : null
+        );
+
+        $layerStub = $this->createStub(Layer::class);
+        $layerStub->method('getCurrentCategory')->willReturn($categoryStub);
+
+        $layerResolverStub = $this->createStub(LayerResolver::class);
+        $layerResolverStub->method('get')->willReturn($layerStub);
+
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('isSetFlag')->willReturn(true);
+        $scopeConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                'magecopilot_search_island/general/category_plp_page_size' => '150',
+                'magecopilot_search_island/general/category_plp_facets' => ' brand, color , brand , price ',
+                'general/locale/code' => 'en_US',
+                default => null,
+            };
+        });
+
+        $block = new SearchConfig(
+            $contextStub,
+            $scopeConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            null,
+            $layerResolverStub
+        );
+
+        $this->assertTrue($block->isCategoryPlpEnabled());
+
+        $config = $block->getFrontendConfig();
+        $this->assertArrayHasKey('categoryPlp', $config);
+        $this->assertSame([
+            'enabled' => true,
+            'categoryId' => 42,
+            'categoryName' => 'Industrial Valves',
+            'urlKey' => 'industrial-valves',
+            'urlPath' => 'gear/industrial-valves',
+            'pageSize' => 96,
+            'facets' => ['brand', 'color', 'price'],
+        ], $config['categoryPlp']);
+    }
+
+    public function testGetCurrentCategoryContextReturnsNullForStaticBlockOnlyCategory(): void
+    {
+        $requestStub = $this->createStub(HttpRequest::class);
+        $requestStub->method('getFullActionName')->willReturn('catalog_category_view');
+
+        $contextStub = $this->createStub(Context::class);
+        $contextStub->method('getRequest')->willReturn($requestStub);
+
+        $categoryStub = $this->createStub(Category::class);
+        $categoryStub->method('getId')->willReturn(99);
+        $categoryStub->method('getDisplayMode')->willReturn(Category::DM_PAGE);
+
+        $layerStub = $this->createStub(Layer::class);
+        $layerStub->method('getCurrentCategory')->willReturn($categoryStub);
+
+        $layerResolverStub = $this->createStub(LayerResolver::class);
+        $layerResolverStub->method('get')->willReturn($layerStub);
+
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('isSetFlag')->willReturn(true);
+        $scopeConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                default => null,
+            };
+        });
+
+        $block = new SearchConfig(
+            $contextStub,
+            $scopeConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            null,
+            $layerResolverStub
+        );
+
+        $this->assertNull($block->getCurrentCategoryContext());
+        $this->assertArrayNotHasKey('categoryPlp', $block->getFrontendConfig());
     }
 }

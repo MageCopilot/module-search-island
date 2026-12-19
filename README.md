@@ -74,15 +74,26 @@ In the Magento Admin Panel, navigate to:
 
 | Setting | Default | Description |
 | :--- | :--- | :--- |
-| Enable Search Island | Yes | Enables or disables the frontend search modal. |
+| Enable Search Island | `No` (`0`) | Opt-in: enables or disables the frontend search modal. |
 | Typesense Host | `http://localhost:8108` | URL of the Typesense cluster. |
 | Parent / Admin Search Key | Empty | Master search key used by Magento to generate scoped search tokens. |
 | Public Search Key | Empty | Static read-only search key (used if parent key generation is disabled). |
 | Collection Name | `products` | Typesense collection storing catalog documents. |
 | Input Placeholder | `Search by product name, SKU, or category...` | Placeholder text inside the search modal. |
 | Product URL Suffix | `.html` | Product URL suffix configured for your store. |
+| Enable Category PLP Offload | `No` (`0`) | Opt-in: offload category product listings and facets to Typesense with native fallback. |
+| Category PLP Page Size | `24` | Products per page on offloaded category listings (`1` to `96`). |
+| Category PLP Facet Attributes | `brand,color,size,price,is_in_stock` | Comma-separated Typesense facet fields rendered in category sidebars. |
 
 The configuration panel also displays a live **Endpoint Mode** notice (`Managed Memory Grid Cloud`, `Local Self-Hosted Docker`, or `Custom Remote Node`) based on the configured Typesense Host. All features run cleanly with local or self-hosted Typesense clusters under OSL-3.0.
+
+## Layer 7 Category Offload & Edge Caching (`v1.2.0`)
+
+When **Enable Category PLP Offload** is enabled, `SearchIslandPLP` mounts on `catalog_category_view`, preserves SEO markup (`h1`, breadcrumbs, canonical URL, and native SSR fallback), and filters category products in `<10ms` against Typesense without PHP reloads.
+
+To absorb Layer 7 facet query-string floods at the CDN/Varnish layer (`~100%` cache HIT ratio), apply the edge caching rules documented in [`docs/HYVA-LAYER7-CATEGORY-OFFLOAD.md`](./docs/HYVA-LAYER7-CATEGORY-OFFLOAD.md):
+- **Cloudflare Enterprise:** Cache Rule with **Custom Cache Key (Ignore Query String)** excluding checkout, customer, API, and admin routes.
+- **Varnish 6/7 (Non-Enterprise / Origin):** `vcl_recv` + `vcl_hash` (`return (lookup);`) + `vcl_backend_fetch` normalization preserving browser `window.location.search`.
 
 ## JavaScript Events and API
 

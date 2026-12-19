@@ -1,0 +1,32 @@
+<?php
+/**
+ * MageCopilot Search Island - Category Product Listing Page (PLP) Template
+ *
+ * @var \MageCopilot\SearchIsland\Block\SearchConfig $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+if (!$block->isCategoryPlpEnabled()) {
+    return;
+}
+$categoryContext = $block->getCurrentCategoryContext();
+if ($categoryContext === null) {
+    return;
+}
+?>
+<!-- MageCopilot Search Island Category PLP Mount Target (CSP-safe fallback via CSS :has() + .mc-plp-offline) -->
+<div id="magecopilot-plp-root"
+     data-category-id="<?= $escaper->escapeHtmlAttr((string) $categoryContext['id']) ?>"
+     data-category-name="<?= $escaper->escapeHtmlAttr($categoryContext['name']) ?>"></div>
+
+<?php if (!$block->hasGlobalAssetsBlock()): ?>
+    <?php
+    $configJson = $block->getFrontendConfigJson();
+    $cssUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::css/magecopilot-search.css');
+    $jsUrl = $block->getViewFileUrl('MageCopilot_SearchIsland::js/magecopilot-search.iife.js');
+    ?>
+    <script id="magecopilot-search-config" type="application/json">
+        <?= /* @noEscape */ $configJson ?>
+    </script>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($cssUrl) ?>" />
+    <script defer src="<?= $escaper->escapeUrl($jsUrl) ?>"></script>
+<?php endif; ?>

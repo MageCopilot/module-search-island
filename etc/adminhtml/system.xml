@@ -70,6 +70,34 @@
                         <field id="enabled">1</field>
                     </depends>
                 </field>
+
+                <field id="enable_category_plp" translate="label comment" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Category PLP Offload</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Opt-in: offload catalog category product listing and faceted filtering to Typesense with automatic native Hyva/Luma fallback.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+
+                <field id="category_plp_page_size" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Category PLP Page Size</label>
+                    <validate>validate-digits</validate>
+                    <comment>Products rendered per page on category listings (1 to 96, default: 24).</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                        <field id="enable_category_plp">1</field>
+                    </depends>
+                </field>
+
+                <field id="category_plp_facets" translate="label comment" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Category PLP Facet Attributes</label>
+                    <comment>Comma-separated Typesense facet attributes for category sidebars (default: brand,color,size,price,is_in_stock).</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                        <field id="enable_category_plp">1</field>
+                    </depends>
+                </field>
             </group>
         </section>
     </system>

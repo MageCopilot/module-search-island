@@ -14,4 +14,10 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageCopilot\SearchIsland\Block\SearchConfig">
+        <arguments>
+            <argument name="moduleManager" xsi:type="object">Magento\Framework\Module\Manager</argument>
+            <argument name="layerResolver" xsi:type="object">Magento\Catalog\Model\Layer\Resolver</argument>
+        </arguments>
+    </type>
 </config>

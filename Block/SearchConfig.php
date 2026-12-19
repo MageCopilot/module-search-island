@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace MageCopilot\SearchIsland\Block;
 
 use MageCopilot\SearchIsland\Service\TypesenseScopedKeyGenerator;
+use Magento\Catalog\Model\Category as CatalogCategory;
+use Magento\Catalog\Model\Layer\Resolver as LayerResolver;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\View\Element\Template;
@@ -25,6 +28,10 @@ class SearchConfig extends Template
     private const XML_PATH_COLLECTION = 'magecopilot_search_island/general/collection_name';
     private const XML_PATH_PLACEHOLDER = 'magecopilot_search_island/general/placeholder';
     private const XML_PATH_URL_SUFFIX = 'magecopilot_search_island/general/url_suffix';
+    private const XML_PATH_CATEGORY_PLP_ENABLED = 'magecopilot_search_island/general/enable_category_plp';
+    private const XML_PATH_CATEGORY_PLP_PAGE_SIZE = 'magecopilot_search_island/general/category_plp_page_size';
+    private const XML_PATH_CATEGORY_PLP_FACETS = 'magecopilot_search_island/general/category_plp_facets';
+    private const DEFAULT_CATEGORY_PLP_FACETS = 'brand,color,size,price,is_in_stock';
 
     /**
      * @var ScopeConfigInterface
@@ -52,6 +59,11 @@ class SearchConfig extends Template
     private ?ModuleManager $moduleManager;
 
     /**
+     * @var LayerResolver|null
+     */
+    private ?LayerResolver $layerResolver;
+
+    /**
      * @param Context $context
      * @param ScopeConfigInterface $scopeConfig
      * @param StoreManagerInterface $storeManager
@@ -59,6 +71,7 @@ class SearchConfig extends Template
      * @param EncryptorInterface $encryptor
      * @param array $data
      * @param ModuleManager|null $moduleManager
+     * @param LayerResolver|null $layerResolver
      * @phpstan-param array<string, mixed> $data
      */
     public function __construct(
@@ -68,7 +81,8 @@ class SearchConfig extends Template
         TypesenseScopedKeyGenerator $keyGenerator,
         EncryptorInterface $encryptor,
         array $data = [],
-        ?ModuleManager $moduleManager = null
+        ?ModuleManager $moduleManager = null,
+        ?LayerResolver $layerResolver = null
     ) {
         parent::__construct($context, $data);
         $this->scopeConfig = $scopeConfig;
@@ -76,6 +90,7 @@ class SearchConfig extends Template
         $this->keyGenerator = $keyGenerator;
         $this->encryptor = $encryptor;
         $this->moduleManager = $moduleManager;
+        $this->layerResolver = $layerResolver;
     }
 
     /**
@@ -107,6 +122,57 @@ class SearchConfig extends Template
     }
 
     /**
+     * Check whether Category PLP offload to Typesense is enabled for the current store.
+     *
+     * @return bool
+     */
+    public function isCategoryPlpEnabled(): bool
+    {
+        return $this->isEnabled() && $this->scopeConfig->isSetFlag(
+            self::XML_PATH_CATEGORY_PLP_ENABLED,
+            ScopeInterface::SCOPE_STORE
+        );
+    }
+
+    /**
+     * Resolve current category context strictly on catalog_category_view requests.
+     *
+     * @return array{id: int, name: string, urlKey: string, urlPath: string}|null
+     */
+    public function getCurrentCategoryContext(): ?array
+    {
+        if ($this->layerResolver === null) {
+            return null;
+        }
+
+        $request = $this->getRequest();
+        if (!$request instanceof HttpRequest || $request->getFullActionName() !== 'catalog_category_view') {
+            return null;
+        }
+
+        try {
+            $category = $this->layerResolver->get()->getCurrentCategory();
+        } catch (\Throwable $e) {
+            $this->_logger->debug(
+                '[MageCopilot_SearchIsland] Unable to resolve current category context: ' . $e->getMessage()
+            );
+            return null;
+        }
+
+        $categoryId = (int) $category->getId();
+        if ($categoryId <= 0 || $category->getDisplayMode() === CatalogCategory::DM_PAGE) {
+            return null;
+        }
+
+        return [
+            'id' => $categoryId,
+            'name' => (string) $category->getName(),
+            'urlKey' => (string) $category->getUrlKey(),
+            'urlPath' => (string) ($category->getData('url_path') ?: ''),
+        ];
+    }
+
+    /**
      * Retrieve secure client-side configuration array.
      *
      * @return array<string, mixed>
@@ -127,7 +193,7 @@ class SearchConfig extends Template
         ) ?: 'en_US');
         $locale = str_replace('_', '-', $rawLocale);
 
-        return [
+        $frontendConfig = [
             'enabled' => $this->isEnabled(),
             'storeId' => $storeId,
             'typesenseHost' => trim((string) $this->scopeConfig->getValue(
@@ -157,6 +223,41 @@ class SearchConfig extends Template
             'currency' => (string) $store->getCurrentCurrencyCode(),
             'locale' => $locale,
         ];
+
+        if ($this->isCategoryPlpEnabled()) {
+            $categoryContext = $this->getCurrentCategoryContext();
+            if ($categoryContext !== null) {
+                $rawPageSize = (int) $this->scopeConfig->getValue(
+                    self::XML_PATH_CATEGORY_PLP_PAGE_SIZE,
+                    ScopeInterface::SCOPE_STORE
+                );
+                $pageSize = $rawPageSize > 0 ? max(1, min(96, $rawPageSize)) : 24;
+
+                $rawFacets = (string) ($this->scopeConfig->getValue(
+                    self::XML_PATH_CATEGORY_PLP_FACETS,
+                    ScopeInterface::SCOPE_STORE
+                ) ?: self::DEFAULT_CATEGORY_PLP_FACETS);
+                $parsedFacets = array_values(array_unique(array_filter(
+                    array_map('trim', explode(',', $rawFacets)),
+                    static fn(string $facet): bool => $facet !== ''
+                )));
+                if ($parsedFacets === []) {
+                    $parsedFacets = explode(',', self::DEFAULT_CATEGORY_PLP_FACETS);
+                }
+
+                $frontendConfig['categoryPlp'] = [
+                    'enabled' => true,
+                    'categoryId' => $categoryContext['id'],
+                    'categoryName' => $categoryContext['name'],
+                    'urlKey' => $categoryContext['urlKey'],
+                    'urlPath' => $categoryContext['urlPath'],
+                    'pageSize' => $pageSize,
+                    'facets' => $parsedFacets,
+                ];
+            }
+        }
+
+        return $frontendConfig;
     }
 
     /**
