@@ -5,6 +5,17 @@ All notable changes to `magecopilot/module-search-island` will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-19
+
+### Added
+- **Category PLP Offload (`catalog_category_view`)**: Added opt-in admin configuration (`enable_category_plp`, `category_plp_page_size`, `category_plp_facets`), `catalog_category_view.xml` layout handle, and CSP-safe `plp.phtml` template to offload category product grids and layered facet filtering directly to Typesense via Preact (`#magecopilot-plp-root`).
+- **Layer 7 Defense Playbook**: Added `docs/HYVA-LAYER7-CATEGORY-OFFLOAD.md` inside the Composer package with ready-to-use Cloudflare Custom Cache Key rules, Varnish 6/7 VCL normalization, SEO canonical preservation guidance, and circuit breaker verification checklists.
+- **Explicit DI Wiring & Tests**: Wired `ModuleManager` and `LayerResolver` for `Block\SearchConfig` in `etc/frontend/di.xml` and added `SearchConfigDiWiringTest` alongside `SearchConfigTest` category context and `DM_PAGE` exclusion tests.
+
+### Changed
+- **Preact Search Island Bundle**: Updated compiled `magecopilot-search.iife.js` and `magecopilot-search.css` with shared `SearchIslandPLP` category listing components, compact sliding-window pagination, Hyvä `1.2-1.5+` descendant grid selectors, and `2500ms` circuit breaker native grid fallback.
+- **Documentation**: Updated `README.md` to document Category PLP Offload settings (`No (0)` default) and link to `./docs/HYVA-LAYER7-CATEGORY-OFFLOAD.md`.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

@@ -9,7 +9,7 @@ Fast, lightweight search island for Magento 2, Adobe Commerce, and Mage-OS store
 
 MageCopilot_SearchIsland replaces the default store search input with an instant modal dialog (Command Palette / Spotlight style triggered via `Cmd+K` or search input click). Queries are resolved directly against an in-memory Typesense cluster in milliseconds.
 
-The frontend bundle is compiled as a self-contained Preact IIFE (~14 KB gzipped) with scoped styles (`:where()` zero-specificity reset and CSS custom properties), preventing CSS or JavaScript conflicts with Hyvä Tailwind v3/v4, Luma LESS, or Alpine.js.
+The frontend bundle is compiled as a self-contained Preact IIFE (~17 KB gzipped) with scoped styles (`:where()` zero-specificity reset and CSS custom properties), preventing CSS or JavaScript conflicts with Hyvä Tailwind v3/v4, Luma LESS, or Alpine.js.
 
 ## Key Features
 
