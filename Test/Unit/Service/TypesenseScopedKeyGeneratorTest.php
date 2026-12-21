@@ -95,4 +95,35 @@ class TypesenseScopedKeyGeneratorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->generator->decodeScopedKey('invalid-base64-content');
     }
+
+    public function testGenerateScopedKeyEnforcesSharedCatalogAndRespectsShowOutOfStock(): void
+    {
+        $sharedKey = $this->generator->generateScopedKey(
+            self::SAMPLE_PARENT_KEY,
+            1,
+            2,
+            86400,
+            true,
+            false
+        );
+        $decodedShared = $this->generator->decodeScopedKey($sharedKey);
+        $this->assertSame(
+            'store_ids:=[1] && is_in_stock:=[true] && allowed_customer_groups:=[2]',
+            $decodedShared['params']['filter_by']
+        );
+
+        $oosKey = $this->generator->generateScopedKey(
+            self::SAMPLE_PARENT_KEY,
+            1,
+            2,
+            86400,
+            true,
+            true
+        );
+        $decodedOos = $this->generator->decodeScopedKey($oosKey);
+        $this->assertSame(
+            'store_ids:=[1] && allowed_customer_groups:=[2]',
+            $decodedOos['params']['filter_by']
+        );
+    }
 }

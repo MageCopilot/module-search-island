@@ -20,4 +20,9 @@
             <argument name="layerResolver" xsi:type="object">Magento\Catalog\Model\Layer\Resolver</argument>
         </arguments>
     </type>
+    <type name="MageCopilot\SearchIsland\CustomerData\SearchIslandData">
+        <arguments>
+            <argument name="moduleManager" xsi:type="object">Magento\Framework\Module\Manager</argument>
+        </arguments>
+    </type>
 </config>

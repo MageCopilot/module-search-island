@@ -81,7 +81,9 @@ class SearchConfigTest extends TestCase
 
     public function testGetFrontendConfigGeneratesScopedGuestKeyWhenParentKeyConfigured(): void
     {
-        $this->scopeConfigMock->method('isSetFlag')->willReturn(true);
+        $this->scopeConfigMock->method('isSetFlag')->willReturnCallback(
+            static fn(string $path): bool => $path !== 'cataloginventory/options/show_out_of_stock'
+        );
         $this->scopeConfigMock->method('getValue')->willReturnCallback(function ($path) {
             return match ($path) {
                 'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
@@ -291,5 +293,164 @@ class SearchConfigTest extends TestCase
 
         $this->assertNull($block->getCurrentCategoryContext());
         $this->assertArrayNotHasKey('categoryPlp', $block->getFrontendConfig());
+    }
+
+    public function testGetFrontendConfigExposesPriceDisplayModeFromTaxSetting(): void
+    {
+        $scopeIncl = $this->createStub(ScopeConfigInterface::class);
+        $scopeIncl->method('isSetFlag')->willReturn(true);
+        $scopeIncl->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                'tax/display/type' => '2',
+                default => null,
+            };
+        });
+
+        $blockIncl = new SearchConfig(
+            $this->contextMock,
+            $scopeIncl,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock
+        );
+        $this->assertSame('incl', $blockIncl->getFrontendConfig()['priceDisplayMode']);
+
+        $scopeExcl = $this->createStub(ScopeConfigInterface::class);
+        $scopeExcl->method('isSetFlag')->willReturn(true);
+        $scopeExcl->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                'tax/display/type' => '1',
+                default => null,
+            };
+        });
+
+        $blockExcl = new SearchConfig(
+            $this->contextMock,
+            $scopeExcl,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock
+        );
+        $this->assertSame('excl', $blockExcl->getFrontendConfig()['priceDisplayMode']);
+    }
+
+    public function testGetFrontendConfigScopedKeyAppliesSharedCatalogAndShowOutOfStock(): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('isSetFlag')->willReturn(true);
+        $scopeConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/typesense_parent_search_key' => 'encrypted_token_123',
+                default => null,
+            };
+        });
+        $this->encryptorMock->method('decrypt')->willReturnMap([
+            ['encrypted_token_123', self::PARENT_KEY],
+        ]);
+
+        $moduleManagerStub = $this->createStub(\Magento\Framework\Module\Manager::class);
+        $moduleManagerStub->method('isEnabled')->willReturnCallback(
+            static fn(string $module): bool => $module === 'Magento_SharedCatalog'
+        );
+
+        $block = new SearchConfig(
+            $this->contextMock,
+            $scopeConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            $moduleManagerStub
+        );
+
+        $config = $block->getFrontendConfig();
+        $decoded = $this->keyGenerator->decodeScopedKey($config['typesenseKey']);
+        $this->assertSame('store_ids:=[1] && allowed_customer_groups:=[0]', $decoded['params']['filter_by']);
+        $this->assertTrue($config['enableQuickAddToCart']);
+    }
+
+    public function testEnableQuickAddToCartDefaultsToFalse(): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('isSetFlag')->willReturnCallback(
+            static fn(string $path): bool => $path === 'magecopilot_search_island/general/enabled'
+        );
+        $scopeConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                default => null,
+            };
+        });
+
+        $block = new SearchConfig(
+            $this->contextMock,
+            $scopeConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock
+        );
+
+        $this->assertFalse($block->getFrontendConfig()['enableQuickAddToCart']);
+    }
+
+    public function testTelemetryEndpointDisabledWhenOriginShieldIsActiveAndEnabledWhenShieldOff(): void
+    {
+        $moduleManagerStub = $this->createStub(\Magento\Framework\Module\Manager::class);
+        $moduleManagerStub->method('isEnabled')->willReturnCallback(
+            static fn(string $module): bool => $module === 'MageCopilot_Core'
+        );
+
+        $shieldOnConfig = $this->createStub(ScopeConfigInterface::class);
+        $shieldOnConfig->method('isSetFlag')->willReturn(true);
+        $shieldOnConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                'magecopilot/origin_shield/enabled' => null,
+                default => null,
+            };
+        });
+
+        $blockShieldOn = new SearchConfig(
+            $this->contextMock,
+            $shieldOnConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            $moduleManagerStub
+        );
+        $this->assertSame('', $blockShieldOn->getFrontendConfig()['telemetryEndpoint']);
+
+        $shieldOffConfig = $this->createStub(ScopeConfigInterface::class);
+        $shieldOffConfig->method('isSetFlag')->willReturn(true);
+        $shieldOffConfig->method('getValue')->willReturnCallback(static function (string $path): mixed {
+            return match ($path) {
+                'magecopilot_search_island/general/typesense_host' => 'https://typesense.example.com',
+                'magecopilot_search_island/general/public_search_key' => self::PUBLIC_KEY,
+                'magecopilot/origin_shield/enabled' => '0',
+                default => null,
+            };
+        });
+
+        $blockShieldOff = new SearchConfig(
+            $this->contextMock,
+            $shieldOffConfig,
+            $this->storeManagerMock,
+            $this->keyGenerator,
+            $this->encryptorMock,
+            [],
+            $moduleManagerStub
+        );
+        $this->assertSame(
+            'https://example.com/magecopilot/search/telemetry',
+            $blockShieldOff->getFrontendConfig()['telemetryEndpoint']
+        );
     }
 }

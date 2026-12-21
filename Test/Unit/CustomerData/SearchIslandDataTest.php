@@ -85,7 +85,9 @@ class SearchIslandDataTest extends TestCase
 
     public function testGetSectionDataGeneratesB2BScopedKeyWhenLoggedIn(): void
     {
-        $this->scopeConfigMock->method('isSetFlag')->willReturn(true);
+        $this->scopeConfigMock->method('isSetFlag')->willReturnCallback(
+            static fn(string $path): bool => $path !== 'cataloginventory/options/show_out_of_stock'
+        );
         $this->customerSessionMock->method('isLoggedIn')->willReturn(true);
         $this->customerSessionMock->method('getCustomerGroupId')->willReturn(2); // Wholesale
         $this->scopeConfigMock->method('getValue')->willReturn('encrypted_parent_secret');
@@ -102,5 +104,32 @@ class SearchIslandDataTest extends TestCase
             'embedding,internal_margin,cost_price,supplier_sku,group_prices,price_group_1,price_group_3',
             $decoded['params']['exclude_fields']
         );
+    }
+
+    public function testGetSectionDataEnforcesSharedCatalogAndShowOutOfStockWhenConfigured(): void
+    {
+        $this->scopeConfigMock->method('isSetFlag')->willReturn(true);
+        $this->customerSessionMock->method('isLoggedIn')->willReturn(true);
+        $this->customerSessionMock->method('getCustomerGroupId')->willReturn(3);
+        $this->scopeConfigMock->method('getValue')->willReturn('encrypted_parent_secret');
+        $this->encryptorMock->method('decrypt')->willReturn(self::SAMPLE_PARENT_KEY);
+
+        $moduleManagerStub = $this->createStub(\Magento\Framework\Module\Manager::class);
+        $moduleManagerStub->method('isEnabled')->willReturnCallback(
+            static fn(string $module): bool => $module === 'Magento_SharedCatalog'
+        );
+
+        $sectionData = new SearchIslandData(
+            $this->customerSessionMock,
+            $this->storeManagerMock,
+            $this->scopeConfigMock,
+            $this->encryptorMock,
+            $this->keyGenerator,
+            $moduleManagerStub
+        );
+
+        $result = $sectionData->getSectionData();
+        $decoded = $this->keyGenerator->decodeScopedKey($result['typesense_scoped_key']);
+        $this->assertSame('store_ids:=[1] && allowed_customer_groups:=[3]', $decoded['params']['filter_by']);
     }
 }

@@ -5,6 +5,19 @@ All notable changes to `magecopilot/module-search-island` will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- **CLI Diagnostics Command (`Console\Command\DoctorCommand`)**: Added `bin/magento magecopilot:searchisland:doctor` (supporting `--store` and `--json`) wired into `etc/di.xml` to verify Admin configuration, Typesense `/health` and search latency (falling back cleanly to `magecopilot_edgesync/general/typesense_host` when the browser host is loopback/unreachable from PHP CLI inside Docker), cryptographic scoped key generation/decoding, required `v1.4.0` schema fields, and dynamic CSP `connect-src` alignment.
+- **Quick Add-to-Cart & Dynamic Facets (`SearchIsland v1.3.0`)**: Added opt-in Admin configuration `magecopilot_search_island/general/enable_quick_add_to_cart` (`No` default), clickable configurable color swatches (`up to 5 + +N` updating image and variant price), AJAX Quick Add-to-Cart (`POST /checkout/cart/add/product/{id}/` with `form_key` and Hyva `reload-customer-section-data` dispatch), and dynamic `attr_*` EAV facet sidebar rendering and URL state synchronization in `SearchIslandPLP`.
+- **Command Palette Multi-Search (`products` + `categories`)**: Updated the Search Island modal to issue a single `POST /multi_search` call querying both `products` (`visibility:=[3,4]`) and `categories` (`store_id` + `is_active:=true`) with silent 404 degradation when the `categories` collection is not yet populated.
+- **Tax Display Mode, Shared Catalog & OOS Scoped Key Support (`Block\SearchConfig`, `CustomerData\SearchIslandData`, `Service\TypesenseScopedKeyGenerator`)**: Exposed `priceDisplayMode` (`excl` / `incl` from `tax/display/type`), added optional `enforceSharedCatalog` filtering (`allowed_customer_groups:=[...]`) when `Magento_SharedCatalog` is enabled, and honored `cataloginventory/options/show_out_of_stock` inside scoped search keys.
+- **Unit & DI Wiring Coverage**: Added `DoctorCommandTest` and expanded `SearchConfigTest`, `SearchConfigDiWiringTest`, `SearchIslandDataTest`, and `TypesenseScopedKeyGeneratorTest`.
+
+### Fixed
+- **Canonical URL Suffix & Legacy Index Fallback**: Preferred `url_path` from `url_rewrite` (only appending `urlSuffix` when `url_path === url_key`) and added automatic retry (`fetchTypesenseWithFallback`) when querying legacy collections missing `visibility` or `cat_pos_*` fields.
+- **Origin-Shielded Search Telemetry (`Block\SearchConfig`)**: Suppressed direct browser `telemetryEndpoint` emission when `MageCopilot_Core` Origin Shield is active (only emitting direct origin telemetry when `magecopilot/origin_shield/enabled = 0`), eliminating guest HTTP 403 console errors in Hyva/Luma.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

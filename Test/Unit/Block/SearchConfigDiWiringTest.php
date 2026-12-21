@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageCopilot\SearchIsland\Test\Unit\Block;
 
 use MageCopilot\SearchIsland\Block\SearchConfig;
+use MageCopilot\SearchIsland\CustomerData\SearchIslandData;
 use Magento\Catalog\Model\Layer\Resolver as LayerResolver;
 use Magento\Framework\Module\Manager as ModuleManager;
 use PHPUnit\Framework\TestCase;
@@ -30,5 +31,16 @@ class SearchConfigDiWiringTest extends TestCase
 
         $this->assertSame(ModuleManager::class, $arguments['moduleManager'] ?? null);
         $this->assertSame(LayerResolver::class, $arguments['layerResolver'] ?? null);
+
+        $sectionDataTypes = $xml->xpath(
+            sprintf('/config/type[@name="%s"]', SearchIslandData::class)
+        );
+        $this->assertNotEmpty($sectionDataTypes, 'SearchIslandData <type> declaration missing in etc/frontend/di.xml');
+
+        $sectionArgs = [];
+        foreach ($sectionDataTypes[0]->arguments->argument ?? [] as $arg) {
+            $sectionArgs[(string) $arg['name']] = trim((string) $arg);
+        }
+        $this->assertSame(ModuleManager::class, $sectionArgs['moduleManager'] ?? null);
     }
 }

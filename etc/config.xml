@@ -13,6 +13,7 @@
                 <enable_category_plp>0</enable_category_plp>
                 <category_plp_page_size>24</category_plp_page_size>
                 <category_plp_facets>brand,color,size,price,is_in_stock</category_plp_facets>
+                <enable_quick_add_to_cart>0</enable_quick_add_to_cart>
             </general>
         </magecopilot_search_island>
     </default>

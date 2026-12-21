@@ -9,7 +9,7 @@ Fast, lightweight search island for Magento 2, Adobe Commerce, and Mage-OS store
 
 MageCopilot_SearchIsland replaces the default store search input with an instant modal dialog (Command Palette / Spotlight style triggered via `Cmd+K` or search input click). Queries are resolved directly against an in-memory Typesense cluster in milliseconds.
 
-The frontend bundle is compiled as a self-contained Preact IIFE (~17 KB gzipped) with scoped styles (`:where()` zero-specificity reset and CSS custom properties), preventing CSS or JavaScript conflicts with Hyvä Tailwind v3/v4, Luma LESS, or Alpine.js.
+The frontend bundle is compiled as a self-contained Preact IIFE (~19.6 KB gzipped) with scoped styles (`:where()` zero-specificity reset and CSS custom properties), preventing CSS or JavaScript conflicts with Hyvä Tailwind v3/v4, Luma LESS, or Alpine.js.
 
 ## Key Features
 
@@ -83,7 +83,8 @@ In the Magento Admin Panel, navigate to:
 | Product URL Suffix | `.html` | Product URL suffix configured for your store. |
 | Enable Category PLP Offload | `No` (`0`) | Opt-in: offload category product listings and facets to Typesense with native fallback. |
 | Category PLP Page Size | `24` | Products per page on offloaded category listings (`1` to `96`). |
-| Category PLP Facet Attributes | `brand,color,size,price,is_in_stock` | Comma-separated Typesense facet fields rendered in category sidebars. |
+| Category PLP Facet Attributes | `brand,color,size,price,is_in_stock` | Comma-separated Typesense facet fields rendered in category sidebars (supports dynamic `attr_*` EAV fields). |
+| Enable Quick Add to Cart | `No` (`0`) | Opt-in: render AJAX Add to Cart buttons on simple in-stock product cards in Search and Category PLP. |
 
 The configuration panel also displays a live **Endpoint Mode** notice (`Managed Memory Grid Cloud`, `Local Self-Hosted Docker`, or `Custom Remote Node`) based on the configured Typesense Host. All features run cleanly with local or self-hosted Typesense clusters under OSL-3.0.
 
@@ -124,6 +125,15 @@ Run static analysis:
 ```bash
 vendor/bin/phpstan analyse --level 1 app/code/MageCopilot/SearchIsland
 vendor/bin/phpcs --standard=Magento2 app/code/MageCopilot/SearchIsland
+```
+
+## CLI Diagnostics (`v1.3.0`)
+
+Verify configuration, Typesense health and search latency, HMAC scoped key generation, required schema fields, and CSP alignment in a single command:
+
+```bash
+bin/magento magecopilot:searchisland:doctor
+bin/magento magecopilot:searchisland:doctor --store=default --json
 ```
 
 ## License

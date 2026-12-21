@@ -31,6 +31,10 @@ class SearchConfig extends Template
     private const XML_PATH_CATEGORY_PLP_ENABLED = 'magecopilot_search_island/general/enable_category_plp';
     private const XML_PATH_CATEGORY_PLP_PAGE_SIZE = 'magecopilot_search_island/general/category_plp_page_size';
     private const XML_PATH_CATEGORY_PLP_FACETS = 'magecopilot_search_island/general/category_plp_facets';
+    private const XML_PATH_QUICK_ADD_TO_CART = 'magecopilot_search_island/general/enable_quick_add_to_cart';
+    private const XML_PATH_TAX_DISPLAY_TYPE = 'tax/display/type';
+    private const XML_PATH_SHOW_OUT_OF_STOCK = 'cataloginventory/options/show_out_of_stock';
+    private const XML_PATH_ORIGIN_SHIELD_ENABLED = 'magecopilot/origin_shield/enabled';
     private const DEFAULT_CATEGORY_PLP_FACETS = 'brand,color,size,price,is_in_stock';
 
     /**
@@ -193,6 +197,13 @@ class SearchConfig extends Template
         ) ?: 'en_US');
         $locale = str_replace('_', '-', $rawLocale);
 
+        $taxDisplayType = (int) $this->scopeConfig->getValue(
+            self::XML_PATH_TAX_DISPLAY_TYPE,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+        $priceDisplayMode = in_array($taxDisplayType, [2, 3], true) ? 'incl' : 'excl';
+
         $frontendConfig = [
             'enabled' => $this->isEnabled(),
             'storeId' => $storeId,
@@ -217,11 +228,17 @@ class SearchConfig extends Template
             'srpUrl' => $baseUrl . '/catalogsearch/result',
             'footerLinkUrl' => $baseUrl . '/catalogsearch/result',
             'suggestedTerms' => [],
-            'telemetryEndpoint' => ($this->moduleManager && $this->moduleManager->isEnabled('MageCopilot_Core'))
+            'telemetryEndpoint' => $this->isDirectOriginTelemetryAllowed()
                 ? $baseUrl . '/magecopilot/search/telemetry'
                 : '',
             'currency' => (string) $store->getCurrentCurrencyCode(),
             'locale' => $locale,
+            'priceDisplayMode' => $priceDisplayMode,
+            'enableQuickAddToCart' => $this->scopeConfig->isSetFlag(
+                self::XML_PATH_QUICK_ADD_TO_CART,
+                ScopeInterface::SCOPE_STORE,
+                $storeId
+            ),
         ];
 
         if ($this->isCategoryPlpEnabled()) {
@@ -297,11 +314,21 @@ class SearchConfig extends Template
     {
         $parentKey = $this->getDecryptedParentKey();
         if (!empty($parentKey) && strlen($parentKey) >= 4) {
+            $enforceSharedCatalog = $this->moduleManager !== null
+                && $this->moduleManager->isEnabled('Magento_SharedCatalog');
+            $showOutOfStock = $this->scopeConfig->isSetFlag(
+                self::XML_PATH_SHOW_OUT_OF_STOCK,
+                ScopeInterface::SCOPE_STORE,
+                $storeId
+            );
+
             return $this->keyGenerator->generateScopedKey(
                 $parentKey,
                 $storeId,
                 0, // Guest scope for public cached block
-                604800 // 7 days TTL to outlive Varnish FPC
+                604800, // 7 days TTL to outlive Varnish FPC
+                $enforceSharedCatalog,
+                $showOutOfStock
             );
         }
 
@@ -310,6 +337,25 @@ class SearchConfig extends Template
             self::XML_PATH_PUBLIC_KEY,
             ScopeInterface::SCOPE_STORE
         ));
+    }
+
+    /**
+     * Direct browser telemetry on the Magento origin requires Origin Shield to be explicitly disabled.
+     *
+     * @return bool
+     */
+    private function isDirectOriginTelemetryAllowed(): bool
+    {
+        if (!$this->moduleManager || !$this->moduleManager->isEnabled('MageCopilot_Core')) {
+            return false;
+        }
+
+        $shieldEnabled = $this->scopeConfig->getValue(
+            self::XML_PATH_ORIGIN_SHIELD_ENABLED,
+            ScopeConfigInterface::SCOPE_TYPE_DEFAULT
+        );
+
+        return $shieldEnabled !== null && (string) $shieldEnabled === '0';
     }
 
     /**

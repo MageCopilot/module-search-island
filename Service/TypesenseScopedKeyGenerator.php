@@ -18,6 +18,8 @@ class TypesenseScopedKeyGenerator
      * @param int $storeId Active Magento store ID
      * @param int $customerGroupId Customer group ID (0 for guest/retail)
      * @param int $ttlSeconds Time-to-live in seconds (default 604800: 7 days to outlive Varnish FPC)
+     * @param bool $enforceSharedCatalog Enforce Adobe Commerce B2B allowed_customer_groups filter
+     * @param bool $showOutOfStock Allow out-of-stock products when Magento show_out_of_stock is enabled
      * @return string Base64-encoded scoped key
      * @throws InvalidArgumentException
      */
@@ -25,7 +27,9 @@ class TypesenseScopedKeyGenerator
         string $parentSearchKey,
         int $storeId,
         int $customerGroupId = 0,
-        int $ttlSeconds = 604800
+        int $ttlSeconds = 604800,
+        bool $enforceSharedCatalog = false,
+        bool $showOutOfStock = false
     ): string {
         if (strlen($parentSearchKey) < 4) {
             throw new InvalidArgumentException('Parent search key must be at least 4 characters.');
@@ -53,8 +57,16 @@ class TypesenseScopedKeyGenerator
             }
         }
 
+        $filterParts = [sprintf('store_ids:=[%d]', $storeId)];
+        if (!$showOutOfStock) {
+            $filterParts[] = 'is_in_stock:=[true]';
+        }
+        if ($enforceSharedCatalog) {
+            $filterParts[] = sprintf('allowed_customer_groups:=[%d]', $customerGroupId);
+        }
+
         $embeddedParams = [
-            'filter_by' => sprintf('store_ids:=[%d] && is_in_stock:=[true]', $storeId),
+            'filter_by' => implode(' && ', $filterParts),
             'exclude_fields' => implode(',', array_values(array_unique($excludeFields))),
             'limit_hits' => 250,
             'expires_at' => $expiresAt

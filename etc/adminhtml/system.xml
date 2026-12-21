@@ -98,6 +98,15 @@
                         <field id="enable_category_plp">1</field>
                     </depends>
                 </field>
+
+                <field id="enable_quick_add_to_cart" translate="label comment" type="select" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Quick Add to Cart</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Opt-in: show an AJAX Add to Cart button on simple in-stock product cards in Search and Category PLP.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
             </group>
         </section>
     </system>
