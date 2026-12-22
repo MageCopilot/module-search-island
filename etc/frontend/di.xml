@@ -7,13 +7,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\Csp\Model\CompositePolicyCollector">
-        <arguments>
-            <argument name="collectors" xsi:type="array">
-                <item name="magecopilot_search_island_typesense" xsi:type="object" sortOrder="50">MageCopilot\SearchIsland\Model\Csp\TypesenseHostCollector\Proxy</item>
-            </argument>
-        </arguments>
-    </type>
     <type name="MageCopilot\SearchIsland\Block\SearchConfig">
         <arguments>
             <argument name="moduleManager" xsi:type="object">Magento\Framework\Module\Manager</argument>

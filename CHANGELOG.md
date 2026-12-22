@@ -5,6 +5,12 @@ All notable changes to `magecopilot/module-search-island` will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-22
+
+### Fixed
+- **Global DI Registration for CSP Collector (`etc/di.xml`)**: Moved `Magento\Csp\Model\CompositePolicyCollector` configuration from `etc/frontend/di.xml` to global `etc/di.xml` so `setup:di:compile` preserves built-in `Magento_Csp` collectors (`script-src` with `unsafe-eval`) instead of overriding them in compiled frontend metadata, preventing Hyva 1.4/1.5+ from falling back to `alpine3-csp.min.js`.
+- **Search Modal Input Focus Outline Reset (`view/frontend/web/css/magecopilot-search.css`)**: Increased selector specificity on `.mc-search-island .mc-search-input` and `.mc-search-island .mc-srp-input` across `:focus`, `:focus-visible`, and `:active` to neutralize Hyva Tailwind v4 `@layer base` form border-radius and focus ring styles.
+
 ## [1.3.0] - 2026-12-21
 
 ### Added
