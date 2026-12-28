@@ -2,6 +2,7 @@
 
 [![License: OSL-3.0](https://img.shields.io/badge/License-OSL--3.0-blue.svg)](https://opensource.org/licenses/OSL-3.0)
 [![Packagist](https://img.shields.io/packagist/v/magecopilot/module-search-island.svg)](https://packagist.org/packages/magecopilot/module-search-island)
+[![CI](https://github.com/MageCopilot/module-search-island/actions/workflows/ci.yml/badge.svg)](https://github.com/MageCopilot/module-search-island/actions/workflows/ci.yml)
 
 Fast, lightweight search island for Magento 2, Adobe Commerce, and Mage-OS storefronts running Hyvä Themes or Luma, powered by Preact and Typesense.
 
