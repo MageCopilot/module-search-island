@@ -4,7 +4,9 @@
 $mode = $block->getNoticeMode();
 ?>
 <?php if ($mode === \MageCopilot\SearchIsland\Block\Adminhtml\System\Config\Notice::MODE_MISSING_CREDENTIALS): ?>
-<div style="margin-bottom: 20px; border-left: 5px solid #e17055; background: #fff5f2; padding: 14px 18px; border-radius: 4px;">
+    <?php $errBox = 'margin-bottom: 20px; border-left: 5px solid #e17055; background: #fff5f2; '
+        . 'padding: 14px 18px; border-radius: 4px;'; ?>
+<div style="<?= /* @noEscape */ $errBox ?>">
     <div style="display: flex; align-items: flex-start; gap: 12px;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d63031" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;">

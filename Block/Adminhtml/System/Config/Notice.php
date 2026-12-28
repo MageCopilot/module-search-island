@@ -113,6 +113,7 @@ class Notice extends Field
      * @param string $rawHost
      * @return string
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction
     public static function classifyEndpointMode(string $rawHost): string
     {
         $stripped = trim($rawHost);
@@ -137,6 +138,7 @@ class Notice extends Field
      * @param string $authority
      * @return string
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction
     private static function extractHostname(string $authority): string
     {
         if (str_contains($authority, '@')) {
@@ -165,6 +167,7 @@ class Notice extends Field
      * @param string $host
      * @return bool
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction
     private static function isLocalOrDockerHost(string $host): bool
     {
         if ($host === 'localhost' || $host === '127.0.0.1' || $host === '::1') {
@@ -193,6 +196,7 @@ class Notice extends Field
      * @param string $host
      * @return bool
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction
     private static function isManagedCloudHost(string $host): bool
     {
         foreach (['magecopilot.com', 'memorygrid.cloud', 'typesense.net', 'hf.space'] as $domain) {

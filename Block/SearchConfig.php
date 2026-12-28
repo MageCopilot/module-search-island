@@ -278,8 +278,9 @@ class SearchConfig extends Template
     }
 
     /**
-     * Check whether the global Search Island block is present in the layout
-     * so SRP template avoids duplicating config JSON, CSS, and JS tags.
+     * Check whether the global Search Island block is present in the layout.
+     *
+     * Prevents SRP template from duplicating config JSON, CSS, and JS tags.
      */
     public function hasGlobalAssetsBlock(): bool
     {

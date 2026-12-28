@@ -20,11 +20,30 @@ use PHPUnit\Framework\TestCase;
 
 class SearchConfigTest extends TestCase
 {
-    private Context&Stub $contextMock;
-    private ScopeConfigInterface&Stub $scopeConfigMock;
-    private StoreManagerInterface&Stub $storeManagerMock;
-    private Store&Stub $storeMock;
-    private EncryptorInterface&Stub $encryptorMock;
+    /**
+     * @var Context&Stub
+     */
+    private Context $contextMock;
+
+    /**
+     * @var ScopeConfigInterface&Stub
+     */
+    private ScopeConfigInterface $scopeConfigMock;
+
+    /**
+     * @var StoreManagerInterface&Stub
+     */
+    private StoreManagerInterface $storeManagerMock;
+
+    /**
+     * @var Store&Stub
+     */
+    private Store $storeMock;
+
+    /**
+     * @var EncryptorInterface&Stub
+     */
+    private EncryptorInterface $encryptorMock;
 
     /**
      * @var TypesenseScopedKeyGenerator
