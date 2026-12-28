@@ -30,7 +30,7 @@ jobs:
       - uses: graycoreio/github-actions-magento2/supported-version@v10.0.0
         id: versions
         with:
-          project: magento
+          project: magento-open-source
           kind: latest
 
   check-extension:
