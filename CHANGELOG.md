@@ -5,6 +5,14 @@ All notable changes to `magecopilot/module-search-island` will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-12-29
+
+### Added
+- **GitHub Actions CI Workflow (`.github/workflows/ci.yml`, `README.md`)**: Added continuous integration using `graycoreio/github-actions-magento2` for `composer validate --strict`, Magento Coding Standard (zero errors and zero warnings), PHPUnit unit tests, `setup:di:compile`, and PHPStan Level 7 with `bitexpert/phpstan-magento` against Magento 2.4.7-p4 (PHP 8.2) and 2.4.8-p3 (PHP 8.3).
+
+### Fixed
+- **Magento2 Coding Standard Hygiene (`Block\Adminhtml\System\Config\Notice`, `Block\SearchConfig`, `notice.phtml`, `SearchConfigTest`)**: Cleaned up docblocks, template line lengths, and PHPCS compliance across unit tests and Admin blocks so the module passes PHPCS with zero warnings.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed
